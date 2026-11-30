@@ -14,7 +14,7 @@ import { FIRESTORE_DATABASE_ID } from './lib/firestoreConfig.js';
 export { FIRESTORE_DATABASE_ID };
 
 export const ACCOUNT_HUB_APP_NAME = 'ltps-account-hub';
-export const ACCOUNT_HUB_URL = import.meta.env.VITE_ACCOUNT_HUB_URL || 'https://ltps-account-hub.web.app';
+export const ACCOUNT_HUB_URL = import.meta.env.VITE_ACCOUNT_HUB_URL || 'https://ltps-account-hub.mihsia.workers.dev';
 
 const useEmulator = import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true';
 
