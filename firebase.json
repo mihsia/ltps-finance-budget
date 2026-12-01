@@ -22,6 +22,7 @@
         "oAuthBrandDisplayName": "利澤國小基金預算管理系統",
         "supportEmail": "mihsia@gmail.com",
         "authorizedRedirectUris": [
+          "https://ltps-finance-budget.mihsia.workers.dev",
           "https://ltps-finance-budget.web.app",
           "https://ltps-finance-budget.firebaseapp.com",
           "http://localhost"
