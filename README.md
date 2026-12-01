@@ -6,7 +6,7 @@
 
 - 前端：React + Vite
 - 後端：Firebase Authentication（帳密登入）、Firestore（依年度分集合）、Storage（歷史檔案）、Cloud Functions（帳號建立）
-- 部署：Cloudflare Workers Static Assets（`https://ltps-finance-budget.mihsia.workers.dev`）與 Firebase Hosting 雙軌並存；推送至 `main` 時由 Cloudflare Git Builds 與 GitHub Actions 自動 build + deploy
+- 部署：Cloudflare Workers Static Assets（`https://ltps-finance-budget.mihsia.workers.dev`），推送至 `main` 由 Cloudflare Git Builds 自動建置部署；GitHub Actions 僅執行 CI 驗證（lint / test / build）
 
 ## 本機開發
 
@@ -41,7 +41,7 @@ npm run dev
    ```
    管理者帳號只能以 Google 帳號登入（不會設定密碼），請確認 `SEED_ADMIN_EMAIL` 是一個可登入 Google 的信箱，設定完成後該管理者即可直接用該 Google 帳號登入系統。
 
-### Cloudflare Workers Static Assets 部署（雙軌並存）
+### Cloudflare Workers Static Assets 部署
 
 專案根目錄已內建 `wrangler.jsonc`（指向 `./dist`，支援 SPA 路由與 `/board` 校長儀表板）與 `public/_headers`（含 `Cross-Origin-Opener-Policy: same-origin-allow-popups` 支援 Google 彈窗登入、`/board` `X-Robots-Tag: noindex` 與靜態資源快取控制）：
 
@@ -56,9 +56,9 @@ npm run dev
    - `ltps-account-hub`（必要，Google 彈窗登入使用）
    - `ltps-finance-budget`（建議一併加入）
 
-### GitHub Actions 自動部署（Firebase Hosting 雙軌）
+### GitHub Actions CI 驗證
 
-於 repo 的 Settings > Secrets 新增：`VITE_FIREBASE_*`、`VITE_ACCOUNT_HUB_*`、`FIREBASE_PROJECT_ID`、`FIREBASE_SERVICE_ACCOUNT`（服務帳戶 JSON 全文）。過渡期間 push 到 `main` 仍會同步建置並部署至 Firebase Hosting，待 Cloudflare 穩定運行後再停用。
+`.github/workflows/deploy.yml` 僅於推送或 PR 至 `main` 時執行 `npm run lint`、`npm test` 與 `npm run build` 驗證（原 Firebase Hosting 自動部署已停用，正式上線統一由 Cloudflare Git Builds 處理）。
 
 ## 資料模型（Firestore，具名資料庫 `ltps-finance-data`）
 
