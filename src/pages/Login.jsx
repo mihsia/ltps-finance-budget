@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { isFirebaseConfigured } from '../firebase';
 import { APP_UPDATED_AT, APP_VERSION } from '../lib/appInfo';
-import { card, input, label, btnPrimary } from '../styles';
+import { input, label, btnPrimary } from '../styles';
 import BrandMark from '../components/BrandMark';
 
 export default function Login() {
@@ -57,11 +57,24 @@ export default function Login() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F5F3EE', padding: 20 }}>
-      <div style={{ ...card, width: 'min(420px, 100%)', padding: 28 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginBottom: 26 }}>
-          <BrandMark size={36} />
-          <div style={{ font: "700 16px 'Noto Sans TC', sans-serif", color: '#1E2420', textAlign: 'center' }}>利澤國小基金預算管理系統</div>
+    <div className="auth-screen">
+      <div className="auth-card">
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginBottom: 26, textAlign: 'center' }}>
+          <div style={{
+            padding: 8, borderRadius: 18, background: '#FAF8F4', border: '1px solid #E5E1D8',
+            boxShadow: '0 6px 18px rgba(31, 95, 82, 0.12)', display: 'inline-flex',
+          }}
+          >
+            <BrandMark size={44} />
+          </div>
+          <div>
+            <h1 style={{ margin: '4px 0 4px', fontSize: 19, fontWeight: 800, color: '#1F2421', letterSpacing: '-0.015em' }}>
+              利澤國小基金預算管理系統
+            </h1>
+            <div style={{ fontSize: 12.5, color: '#7C7A72' }}>
+              宜蘭縣五結鄉利澤國民小學 · 校級統一帳號單一登入
+            </div>
+          </div>
         </div>
 
         {!isFirebaseConfigured ? (
@@ -75,27 +88,32 @@ export default function Login() {
               type="button"
               onClick={submitGoogle}
               disabled={submitting || Boolean(pendingGoogleEmail)}
-              style={{
-                width: '100%', minHeight: 50, borderRadius: 8, border: 0,
-                background: '#1F5F52', color: '#fff', display: 'flex', alignItems: 'center',
-                justifyContent: 'center', gap: 10,
-                cursor: submitting || pendingGoogleEmail ? 'default' : 'pointer',
-                font: "700 14.5px 'Noto Sans TC', sans-serif",
-                opacity: submitting || pendingGoogleEmail ? .6 : 1,
-              }}
+              className="auth-google-btn"
             >
-              <span style={{
-                font: '800 17px Inter, sans-serif', color: '#1F5F52', background: '#fff',
-                width: 22, height: 22, borderRadius: '50%', display: 'inline-flex',
-                alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              }}
-              >
-                G
+              <span className="auth-google-g" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24">
+                  <path fill="#4285F4" d="M23 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.4z" />
+                  <path fill="#34A853" d="M12 24c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.8H1.8v3A12 12 0 0 0 12 24z" />
+                  <path fill="#FBBC05" d="M5.6 14.6a7.2 7.2 0 0 1 0-4.6v-3H1.8a12 12 0 0 0 0 10.6z" />
+                  <path fill="#EA4335" d="M12 4.8c1.7 0 3.2.6 4.4 1.7l3.3-3.3A12 12 0 0 0 1.8 7l3.8 3c.9-2.8 3.4-5.2 6.4-5.2z" />
+                </svg>
               </span>
               使用 Google 帳號登入
             </button>
-            <div style={{ font: "400 11.5px/1.7 'Noto Sans TC', sans-serif", color: '#8A9089', textAlign: 'center', marginTop: 12 }}>
-              系統帳號已全面改用 Google 登入
+
+            {error && !passwordFormOpen && (
+              <div style={{
+                marginTop: 14, padding: '10px 12px', borderRadius: 10,
+                background: '#FBEAE6', border: '1px solid #F2C7BE',
+                font: "600 12.5px/1.6 'Noto Sans TC', sans-serif", color: '#A93F2C',
+              }}
+              >
+                ⚠ {error}
+              </div>
+            )}
+
+            <div style={{ font: "400 12px/1.7 'Noto Sans TC', sans-serif", color: '#7C7A72', textAlign: 'center', marginTop: 12 }}>
+              系統帳號已全面改用 Google 登入（僅限校內已授權帳號）
             </div>
 
             {pendingGoogleEmail && (
@@ -113,7 +131,7 @@ export default function Login() {
                     <input style={input} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
                   </div>
                   {error && <div style={{ font: "500 12px 'Noto Sans TC', sans-serif", color: '#B5533E', marginBottom: 14 }}>⚠ {error}</div>}
-                  <button type="submit" style={{ ...btnPrimary, width: '100%', justifyContent: 'center', opacity: submitting ? .6 : 1 }} disabled={submitting}>
+                  <button type="submit" style={{ ...btnPrimary, width: '100%', justifyContent: 'center', opacity: submitting ? 0.6 : 1 }} disabled={submitting}>
                     {submitting ? '處理中…' : '驗證密碼並連結 Google'}
                   </button>
                   <button
@@ -139,8 +157,8 @@ export default function Login() {
                   onClick={() => setShowPasswordForm(true)}
                   style={{
                     border: 0, background: 'transparent', padding: 0,
-                    color: '#8A9089', cursor: 'pointer', textDecoration: 'underline',
-                    font: "600 11.5px 'Noto Sans TC', sans-serif",
+                    color: '#7C7A72', cursor: 'pointer', textDecoration: 'underline',
+                    font: "600 12px 'Noto Sans TC', sans-serif",
                   }}
                 >
                   仍使用舊版帳號密碼登入
@@ -160,7 +178,7 @@ export default function Login() {
                     <input style={input} type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
                   </div>
                   {error && <div style={{ font: "500 12px 'Noto Sans TC', sans-serif", color: '#B5533E', marginBottom: 14 }}>⚠ {error}</div>}
-                  <button type="submit" style={{ ...btnPrimary, width: '100%', justifyContent: 'center', opacity: submitting ? .6 : 1 }} disabled={submitting}>
+                  <button type="submit" style={{ ...btnPrimary, width: '100%', justifyContent: 'center', opacity: submitting ? 0.6 : 1 }} disabled={submitting}>
                     {submitting ? '處理中…' : '登入'}
                   </button>
                   <button
@@ -183,7 +201,7 @@ export default function Login() {
 
         <div style={{
           marginTop: 24, paddingTop: 16, borderTop: '1px solid #EEEBE2',
-          font: "400 11px 'Noto Sans TC', sans-serif", color: '#8A9089', textAlign: 'center',
+          font: "400 11.5px 'Noto Sans TC', sans-serif", color: '#7C7A72', textAlign: 'center',
         }}
         >
           系統版本 v{APP_VERSION} · 更新日期 {APP_UPDATED_AT}
