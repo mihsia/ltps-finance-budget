@@ -48,7 +48,7 @@ export const navGroups = [
   { label: '財務與行政', items: [
     { key: 'budget', label: '歲入歲出', icon: 'coin', soft: '#FDEAE6', ink: '#8A2E1E', desc: '年度歲入歲出預算與決算金額、差異原因說明' },
     { key: 'land', label: '校地概況', icon: 'map', soft: '#F5F0DC', ink: '#5C5420', desc: '校地總面積（公頃）與各地號公告現值資訊' },
-    { key: 'building', label: '校舍概況', icon: 'archive', soft: '#EFE6D8', ink: '#6B4A1E', desc: '校舍建築物樓層、樓地板面積、興建年度與耐震能力現況' },
+    { key: 'building', label: '校舍概況', icon: 'building', soft: '#EFE6D8', ink: '#6B4A1E', desc: '校舍建築物樓層、樓地板面積、興建年度與耐震能力現況' },
     { key: 'inquiry', label: '質詢答詢', icon: 'gavel', soft: '#FDE8EE', ink: '#85204A', desc: '議員質詢與學校答詢內容存檔' },
   ] },
   { label: '報表與管理', items: [

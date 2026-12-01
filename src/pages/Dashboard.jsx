@@ -1,9 +1,10 @@
 import { useYearModule, useYearRecords } from '../hooks/useYearData';
 import { fmtNum } from '../lib/format';
+import { icons } from '../lib/nav';
 import { activeTypedRecords, budgetRecordSummary, languageRecordSummary } from '../lib/recordDerivations';
 import { summarizeInquiryResolution } from '../lib/inquiryStats';
 import { OPTIONAL_MODULE_TILE_COLORS, moduleValueText } from '../lib/overviewReport';
-import { pageTitle, pageSubtitle, statTile, card, sectionLabel, progressBar } from '../styles';
+import { pageTitle, pageSubtitle, card, sectionLabel, progressBar } from '../styles';
 
 // 族語認證 isn't one of the 選填模組 report cards (no OPTIONAL_MODULE_TILE_COLORS
 // entry / moduleValueText case), so it carries its own tile colour here —
@@ -15,7 +16,17 @@ const LANGUAGE_CERT_TILE = { soft: '#E3F2F1', ink: '#1C5C5A' };
 // with the module key its headline number is keyed under in `moduleValueText`.
 const MODULE_SUMMARY_KEYS = ['specialNeeds', 'awards', 'club', 'careSupport', 'land', 'building', 'inquiry'];
 
-export default function Dashboard({ years, latestYear }) {
+function KpiIcon({ icon, soft, ink }) {
+  return (
+    <span className="dash-kpi-icon" style={{ background: soft }} aria-hidden="true">
+      <svg width="15" height="15" viewBox="0 0 16 16" fill={ink}>
+        <path d={icons[icon]} />
+      </svg>
+    </span>
+  );
+}
+
+export default function Dashboard({ years, latestYear, setNav }) {
   const trendYears = years.length >= 3 ? years.slice(-3) : [...Array(3 - years.length).fill(years[0]), ...years];
   const budgetA = useYearRecords(trendYears[0], 'budget');
   const budgetB = useYearRecords(trendYears[1], 'budget');
@@ -129,59 +140,124 @@ export default function Dashboard({ years, latestYear }) {
   if (inquiryUnresolved > 0) {
     alertItems.push({
       tone: 'warn',
+      targetNav: 'inquiry',
       title: `議會質詢尚有 ${inquiryUnresolved} 筆未結案`,
     });
   }
   if (shortfall != null && shortfall < 0) {
     alertItems.push({
       tone: 'danger',
+      targetNav: 'budget',
       title: `本期短絀 ${fmtNum(Math.abs(shortfall))} 千元，請留意`,
       detail: `${latestYear}年度歲入 ${revenueTotal != null ? fmtNum(revenueTotal) : '—'} 千元・歲出 ${fmtNum(totalLatest)} 千元`,
     });
   }
 
+  const go = (key) => {
+    if (typeof setNav === 'function') setNav(key);
+  };
+
   return (
     <div>
-      <div style={pageTitle}>總覽 Dashboard</div>
-      <div style={pageSubtitle}>跨年度總覽，不受上方年度切換影響</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 10, marginBottom: 20 }}>
+        <div>
+          <h1 style={{ ...pageTitle, margin: '0 0 4px' }}>總覽儀表</h1>
+          <div style={{ ...pageSubtitle, marginBottom: 0 }}>跨年度校務與預算核心指標（不受上方年度切換影響）</div>
+        </div>
+        {typeof setNav === 'function' && (
+          <button
+            type="button"
+            onClick={() => go('report')}
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '8px 14px', borderRadius: 10,
+              background: '#E8F2EE', border: '1px solid #C8DFD5', color: '#1F5F52',
+              fontSize: 12.5, fontWeight: 700,
+            }}
+          >
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d={icons.download} />
+            </svg>
+            前往議會報表匯出 →
+          </button>
+        )}
+      </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 16, marginBottom: 24 }}>
-        <div style={statTile}>
-          <div style={{ font: "400 12.5px 'Noto Sans TC', sans-serif", color: '#6B726A', marginBottom: 8 }}>{latestYear}年度預算</div>
-          <div style={{ font: '800 24px Inter, sans-serif', color: '#1E2420' }}>
-            {totalLatest != null ? fmtNum(totalLatest) : '—'}<span style={{ font: "600 12px 'Noto Sans TC', sans-serif", color: '#8A9089' }}> 千元</span>
+      <div className="dash-kpi-grid">
+        <button
+          type="button"
+          className={`dash-kpi-card${setNav ? ' is-interactive' : ''}`}
+          onClick={() => go('budget')}
+        >
+          <div className="dash-kpi-head">
+            <span className="dash-kpi-label">{latestYear}年度預算</span>
+            <KpiIcon icon="coin" soft="#FDEAE6" ink="#8A2E1E" />
           </div>
-          <div style={{ font: '600 11.5px Inter, sans-serif', color: pctChange < 0 ? '#B5533E' : '#2F8F5B', marginTop: 4 }}>
-            {pctChange != null ? `${pctChange < 0 ? '▼' : '▲'} ${Math.abs(pctChange)}% 較${trendYears[trendYears.length - 2]}年度` : '尚無比較資料'}
+          <div className="dash-kpi-value">
+            {totalLatest != null ? fmtNum(totalLatest) : '—'}
+            <span className="dash-kpi-unit">千元</span>
           </div>
-        </div>
-        <div style={statTile}>
-          <div style={{ font: "400 12.5px 'Noto Sans TC', sans-serif", color: '#6B726A', marginBottom: 8 }}>學生人數</div>
-          <div style={{ font: '800 24px Inter, sans-serif', color: '#1E2420' }}>
-            {staff.students ? fmtNum(staff.students) : '—'}<span style={{ font: "600 12px 'Noto Sans TC', sans-serif", color: '#8A9089' }}> 人 · {staff.classes || '—'}班</span>
+          <div
+            className="dash-kpi-foot"
+            style={{ color: pctChange != null ? (Number(pctChange) < 0 ? '#B5533E' : '#1F6A44') : '#7C7A72' }}
+          >
+            {pctChange != null ? `${Number(pctChange) < 0 ? '▼' : '▲'} ${Math.abs(Number(pctChange))}% 較${trendYears[trendYears.length - 2]}年度` : '尚無比較資料'}
           </div>
-          <div style={{ font: '600 11.5px Inter, sans-serif', color: '#8A9089', marginTop: 4 }}>員額 {staff.staff || '—'} 人</div>
-        </div>
-        <div style={statTile}>
-          <div style={{ font: "400 12.5px 'Noto Sans TC', sans-serif", color: '#6B726A', marginBottom: 8 }}>代理教師占比</div>
-          <div style={{ font: '800 24px Inter, sans-serif', color: '#1E2420' }}>
-            {substituteRatio != null ? substituteRatio : '—'}<span style={{ font: "600 12px 'Noto Sans TC', sans-serif", color: '#8A9089' }}>%</span>
+        </button>
+
+        <button
+          type="button"
+          className={`dash-kpi-card${setNav ? ' is-interactive' : ''}`}
+          onClick={() => go('basic')}
+        >
+          <div className="dash-kpi-head">
+            <span className="dash-kpi-label">學生人數</span>
+            <KpiIcon icon="school" soft="#FFF3DC" ink="#7A5A0A" />
           </div>
-          <div style={{ font: '600 11.5px Inter, sans-serif', color: '#8A9089', marginTop: 4 }}>{substituteTotal || 0} / {teacherTotal || 0} 人</div>
-        </div>
-        <div style={statTile}>
-          <div style={{ font: "400 12.5px 'Noto Sans TC', sans-serif", color: '#6B726A', marginBottom: 8 }}>圖書藏書量</div>
-          <div style={{ font: '800 24px Inter, sans-serif', color: '#1E2420' }}>
-            {library.data ? fmtNum(Number(library.data.generalBooks || 0) + Number(library.data.indigenousBooks || 0)) : '—'}<span style={{ font: "600 12px 'Noto Sans TC', sans-serif", color: '#8A9089' }}> 冊</span>
+          <div className="dash-kpi-value">
+            {staff.students ? fmtNum(staff.students) : '—'}
+            <span className="dash-kpi-unit">人 · {staff.classes || '—'}班</span>
           </div>
-          <div style={{ font: '600 11.5px Inter, sans-serif', color: '#2F8F5B', marginTop: 4 }}>
-            {library.data ? `含族語書籍 ${fmtNum(library.data.indigenousBooks || 0)} 冊` : ''}
+          <div className="dash-kpi-foot">編制員額 {staff.staff || '—'} 人</div>
+        </button>
+
+        <button
+          type="button"
+          className={`dash-kpi-card${setNav ? ' is-interactive' : ''}`}
+          onClick={() => go('basic')}
+        >
+          <div className="dash-kpi-head">
+            <span className="dash-kpi-label">代理教師占比</span>
+            <KpiIcon icon="user" soft="#E6F1F8" ink="#0F4C66" />
           </div>
-        </div>
+          <div className="dash-kpi-value">
+            {substituteRatio != null ? substituteRatio : '—'}
+            <span className="dash-kpi-unit">%</span>
+          </div>
+          <div className="dash-kpi-foot tabular-nums">{substituteTotal || 0} / {teacherTotal || 0} 人</div>
+        </button>
+
+        <button
+          type="button"
+          className={`dash-kpi-card${setNav ? ' is-interactive' : ''}`}
+          onClick={() => go('library')}
+        >
+          <div className="dash-kpi-head">
+            <span className="dash-kpi-label">圖書藏書量</span>
+            <KpiIcon icon="book" soft="#F1E9F8" ink="#4A2E66" />
+          </div>
+          <div className="dash-kpi-value">
+            {library.data ? fmtNum(Number(library.data.generalBooks || 0) + Number(library.data.indigenousBooks || 0)) : '—'}
+            <span className="dash-kpi-unit">冊</span>
+          </div>
+          <div className="dash-kpi-foot" style={{ color: '#1F6A44' }}>
+            {library.data ? `含族語書籍 ${fmtNum(library.data.indigenousBooks || 0)} 冊` : '尚無資料'}
+          </div>
+        </button>
       </div>
 
       {alertItems.length > 0 && (
-        <div style={{ marginBottom: 24 }}>
+        <div style={{ marginBottom: 22 }}>
           <div style={sectionLabel}>待辦／需留意</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
             {alertItems.map((a) => {
@@ -189,46 +265,91 @@ export default function Dashboard({ years, latestYear }) {
                 ? { bg: '#FBEAE2', border: '#F0C3A8', dot: '#B5533E', title: '#7A3A1E', detail: '#8A5A3E' }
                 : { bg: '#FDF6DC', border: '#F0E3A8', dot: '#B8860B', title: '#6B5A0A', detail: '#8A7A2E' };
               return (
-                <div key={a.title} style={{ display: 'flex', alignItems: 'center', gap: 10, background: tone.bg, border: `1px solid ${tone.border}`, borderRadius: 9, padding: '10px 14px', flex: '1 1 280px' }}>
-                  <div style={{ width: 7, height: 7, borderRadius: '50%', background: tone.dot, flex: 'none' }} />
-                  <div>
-                    <div style={{ font: "700 12.5px 'Noto Sans TC', sans-serif", color: tone.title }}>{a.title}</div>
-                    {a.detail && <div style={{ font: "400 11px 'Noto Sans TC', sans-serif", color: tone.detail, marginTop: 1 }}>{a.detail}</div>}
+                <button
+                  key={a.title}
+                  type="button"
+                  onClick={() => go(a.targetNav)}
+                  className={`dash-alert-card${setNav ? ' is-interactive' : ''}`}
+                  style={{ background: tone.bg, border: `1px solid ${tone.border}` }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <div style={{ width: 8, height: 8, borderRadius: '50%', background: tone.dot, flex: 'none' }} />
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ font: "700 13px 'Noto Sans TC', sans-serif", color: tone.title }}>{a.title}</div>
+                      {a.detail && (
+                        <div style={{ font: "400 11.5px 'Noto Sans TC', sans-serif", color: tone.detail, marginTop: 2 }} className="tabular-nums">
+                          {a.detail}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
+                  {setNav && (
+                    <span style={{ fontSize: 12, fontWeight: 700, color: tone.title, whiteSpace: 'nowrap', flex: 'none' }}>
+                      查看 →
+                    </span>
+                  )}
+                </button>
               );
             })}
           </div>
         </div>
       )}
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+      <div className="dash-charts-grid">
         <div style={card}>
-          <div style={{ font: "700 13.5px 'Noto Sans TC', sans-serif", color: '#1E2420', marginBottom: 16 }}>年度預算趨勢（千元）</div>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 24, height: 140, padding: '0 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+            <div style={{ font: "700 14px 'Noto Sans TC', sans-serif", color: '#1F2421' }}>年度預算趨勢（千元）</div>
+            <span style={{ fontSize: 11.5, color: '#7C7A72' }}>近三年度歲出</span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, height: 152, padding: '8px 10px 4px', borderBottom: '1px solid #EEEBE2' }}>
             {trendYears.map((y) => {
               const val = budgetByYear[y];
-              const h = val ? Math.round((val / budgetMax) * 100) : 4;
+              const h = val ? Math.max(Math.round((val / budgetMax) * 104), 10) : 6;
               const active = y === latestYear;
               return (
                 <div key={y} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flex: 1 }}>
-                  <div style={{ font: '700 12px Inter, sans-serif', color: '#1E2420' }}>{val != null ? fmtNum(val) : '—'}</div>
-                  <div style={{ width: 44, height: h, borderRadius: '6px 6px 2px 2px', background: active ? '#1F5F52' : '#CFE0D8' }} />
-                  <div style={{ font: "600 12px 'Noto Sans TC', sans-serif", color: '#8A9089' }}>{y}年</div>
+                  <div className="tabular-nums" style={{ font: `700 12.5px Inter, sans-serif`, color: active ? '#1F5F52' : '#454B45' }}>
+                    {val != null ? fmtNum(val) : '—'}
+                  </div>
+                  <div
+                    style={{
+                      width: 'min(52px, 72%)',
+                      height: h,
+                      borderRadius: '8px 8px 3px 3px',
+                      background: active ? 'linear-gradient(180deg, #277363 0%, #1F5F52 100%)' : '#D3E2DC',
+                      transition: 'height 0.3s ease',
+                    }}
+                  />
+                  <div style={{ font: `${active ? 700 : 600} 12px 'Noto Sans TC', sans-serif`, color: active ? '#1F5F52' : '#7C7A72' }}>
+                    {y}年
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
+
         <div style={card}>
-          <div style={{ font: "700 13.5px 'Noto Sans TC', sans-serif", color: '#1E2420', marginBottom: 14 }}>本土語開班人數分布</div>
-          {langClasses.length === 0 && <div style={{ font: "400 12.5px 'Noto Sans TC', sans-serif", color: '#8A9089' }}>尚無資料</div>}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <div style={{ font: "700 14px 'Noto Sans TC', sans-serif", color: '#1F2421' }}>本土語開班人數分布</div>
+            {typeof setNav === 'function' && (
+              <button
+                type="button"
+                onClick={() => go('language')}
+                style={{ fontSize: 12, fontWeight: 700, color: '#1F5F52' }}
+              >
+                明細 →
+              </button>
+            )}
+          </div>
+          {langClasses.length === 0 && <div style={{ font: "400 13px 'Noto Sans TC', sans-serif", color: '#7C7A72' }}>尚無資料</div>}
           {langClasses.map((l) => {
             const { track, fill } = progressBar(Math.round((Number(l.students || 0) / langMax) * 100), '#1F5F52');
             return (
-              <div key={l.lang} style={{ marginBottom: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', font: "500 12px 'Noto Sans TC', sans-serif", color: '#454B45', marginBottom: 5 }}>
-                  <span>{l.lang}</span><span>{l.students} 人</span>
+              <div key={l.lang} style={{ marginBottom: 13 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', font: "600 12.5px 'Noto Sans TC', sans-serif", color: '#3A3F3B', marginBottom: 5 }}>
+                  <span>{l.lang}</span>
+                  <span className="tabular-nums" style={{ color: '#1F5F52' }}>{l.students} 人</span>
                 </div>
                 <div style={track}><div style={fill} /></div>
               </div>
@@ -238,27 +359,56 @@ export default function Dashboard({ years, latestYear }) {
       </div>
 
       <div style={{ ...card, marginTop: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 12 }}>
-          <div style={sectionLabel}>各模組現況（{latestYear}年度）</div>
-          <div style={{ font: "400 10.5px 'Noto Sans TC', sans-serif", color: '#8A9089' }}>沿用報表頁／PDF 匯出同一組數字</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginBottom: 14 }}>
+          <div style={{ ...sectionLabel, marginBottom: 0 }}>各模組現況（{latestYear}年度）</div>
+          <div style={{ font: "400 11.5px 'Noto Sans TC', sans-serif", color: '#7C7A72' }}>點擊卡片可快速進入該模組填報・數字與議會報表同步</div>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+        <div className="dash-module-grid">
           {MODULE_SUMMARY_KEYS.map((key) => {
             const tile = OPTIONAL_MODULE_TILE_COLORS[key] || { soft: '#E9F1EE', ink: '#0F3A30' };
             const sub = moduleSubtext[key];
             return (
-              <div key={key} style={{ background: tile.soft, borderRadius: 10, padding: '12px 14px' }}>
-                <div style={{ font: "600 10.5px 'Noto Sans TC', sans-serif", color: tile.ink, opacity: 0.85, marginBottom: 5 }}>{moduleLabels[key]}</div>
-                <div style={{ font: '800 17px Inter, sans-serif', color: tile.ink }}>{moduleValueText(key, moduleSummaries[key])}</div>
-                {sub && <div style={{ font: "500 10px 'Noto Sans TC', sans-serif", color: tile.ink, opacity: 0.75, marginTop: 2 }}>{sub}</div>}
-              </div>
+              <button
+                key={key}
+                type="button"
+                onClick={() => go(key)}
+                className={`dash-module-tile${setNav ? ' is-interactive' : ''}`}
+                style={{ background: tile.soft }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <span style={{ font: "700 11.5px 'Noto Sans TC', sans-serif", color: tile.ink, opacity: 0.88 }}>
+                    {moduleLabels[key]}
+                  </span>
+                  {setNav && <span style={{ fontSize: 11, color: tile.ink, opacity: 0.55 }} aria-hidden="true">→</span>}
+                </div>
+                <div className="tabular-nums" style={{ font: '800 18px Inter, sans-serif', color: tile.ink, marginTop: 2 }}>
+                  {moduleValueText(key, moduleSummaries[key])}
+                </div>
+                {sub && <div style={{ font: "500 11px 'Noto Sans TC', sans-serif", color: tile.ink, opacity: 0.78 }}>{sub}</div>}
+              </button>
             );
           })}
-          <div style={{ background: LANGUAGE_CERT_TILE.soft, borderRadius: 10, padding: '12px 14px' }}>
-            <div style={{ font: "600 10.5px 'Noto Sans TC', sans-serif", color: LANGUAGE_CERT_TILE.ink, opacity: 0.85, marginBottom: 5 }}>族語認證</div>
-            <div style={{ font: '800 17px Inter, sans-serif', color: LANGUAGE_CERT_TILE.ink }}>{certRosterRows.length} 人</div>
-            {certLangCount > 0 && <div style={{ font: "500 10px 'Noto Sans TC', sans-serif", color: LANGUAGE_CERT_TILE.ink, opacity: 0.75, marginTop: 2 }}>涵蓋 {certLangCount} 語系</div>}
-          </div>
+          <button
+            type="button"
+            onClick={() => go('languageCert')}
+            className={`dash-module-tile${setNav ? ' is-interactive' : ''}`}
+            style={{ background: LANGUAGE_CERT_TILE.soft }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+              <span style={{ font: "700 11.5px 'Noto Sans TC', sans-serif", color: LANGUAGE_CERT_TILE.ink, opacity: 0.88 }}>
+                族語認證
+              </span>
+              {setNav && <span style={{ fontSize: 11, color: LANGUAGE_CERT_TILE.ink, opacity: 0.55 }} aria-hidden="true">→</span>}
+            </div>
+            <div className="tabular-nums" style={{ font: '800 18px Inter, sans-serif', color: LANGUAGE_CERT_TILE.ink, marginTop: 2 }}>
+              {certRosterRows.length} 人
+            </div>
+            {certLangCount > 0 && (
+              <div style={{ font: "500 11px 'Noto Sans TC', sans-serif", color: LANGUAGE_CERT_TILE.ink, opacity: 0.78 }}>
+                涵蓋 {certLangCount} 語系
+              </div>
+            )}
+          </button>
         </div>
       </div>
     </div>

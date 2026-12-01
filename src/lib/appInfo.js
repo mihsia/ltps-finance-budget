@@ -314,6 +314,11 @@ export const CHANGELOG = [
     date: '2026-11-02',
     notes: '修正帳號管理頁指派「校舍概況」模組時顯示「負責模組不存在：building」的錯誤——伺服器端模組白名單（functions/accountAdmin.cjs 的 ACCOUNT_MODULE_KEYS）新增「校舍概況」模組時沒有同步更新，跟先前「族語認證」模組曾發生過的同一類問題一樣。',
   },
+  {
+    version: '1.62',
+    date: '2026-12-01',
+    notes: '系統上線 Cloudflare Workers Static Assets 並全面對齊 LTPS 校務系統（campus-patrol、ltps-account-hub）操作介面：重構響應式黏性頂欄與行動端獨立年度／截止工具條（徹底改善手機版標題截斷問題）、新增行動端底部快速導覽列與抽屜選單跨系統捷徑（校長儀表板／校級帳號中心）、升級 PWA 一鍵安裝按鈕（含 iOS 安裝引導）與離線提醒橫幅、總覽儀表板改採白底立體 KPI 卡片與點擊快速跳轉模組，並全面升級全站卡片、按鈕、登入頁、操作手冊與可搜尋更新日誌。',
+  },
 ];
 
 export const APP_VERSION = CHANGELOG[CHANGELOG.length - 1].version;

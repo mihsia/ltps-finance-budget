@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useYearMeta } from '../hooks/useYearData';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import { daysUntilDeadline, getDeadlineState } from '../lib/fixedFieldEditing';
 import BrandMark from './BrandMark';
+import { IosInstallGuideModal } from './PwaUpdatePrompt';
 
 // Keeps the header's quick year-switcher from growing forever as fiscal
 // years pile up — only the most recent few are offered here, plus whichever
@@ -15,16 +17,41 @@ const RECENT_YEARS_SHOWN = 3;
 // further out as "still plenty of time" (green) rather than demanding
 // attention yet.
 function deadlineStatus(days) {
-  if (days <= 0) return { text: days === 0 ? '今天截止' : `已截止 ${-days} 天`, color: '#B5533E', bg: '#FBEAE6' };
-  if (days <= 7) return { text: `剩 ${days} 天`, color: '#8A5A1E', bg: '#FDF3E7' };
-  return { text: `剩 ${days} 天`, color: '#2F8F5B', bg: '#EAF6EE' };
+  if (days <= 0) {
+    return {
+      text: days === 0 ? '今天截止' : `已截止 ${-days} 天`,
+      color: '#A93F2C',
+      bg: '#FBEAE6',
+      border: '#F2C7BE',
+      dot: '#C64730',
+    };
+  }
+  if (days <= 7) {
+    return {
+      text: `剩 ${days} 天`,
+      color: '#8A5A1E',
+      bg: '#FDF3E7',
+      border: '#EFD9B3',
+      dot: '#C9832F',
+    };
+  }
+  return {
+    text: `剩 ${days} 天`,
+    color: '#1F6A44',
+    bg: '#EAF6EE',
+    border: '#C6E4D1',
+    dot: '#2F8F5B',
+  };
 }
 
-export default function Header({ year, setYear, years, latestYear, onMenuClick }) {
+export default function Header({ year, setYear, years, latestYear, onMenuClick, onBrandClick }) {
   const { profile, user, logout } = useAuth();
   const initial = (profile?.name || user?.email || '?').trim().charAt(0);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const showPhoto = Boolean(user?.photoURL) && !photoFailed;
+  const showInstallBtn = !isInstalled && (isInstallable || isIOS);
 
   // The one system-wide 填報截止日 always lives on the latest (currently
   // editable) year's doc, regardless of which year is selected above — so
@@ -41,93 +68,125 @@ export default function Header({ year, setYear, years, latestYear, onMenuClick }
     ? recentYears
     : [...recentYears, year].sort((a, b) => Number(a) - Number(b));
 
+  const handleInstallClick = () => {
+    if (isInstallable) {
+      void install();
+    } else if (isIOS) {
+      setIosGuideOpen(true);
+    }
+  };
+
   return (
-    <div className="app-header">
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-        {onMenuClick && (
-          <button
-            type="button"
-            aria-label="開啟選單"
-            className="app-hamburger"
-            onClick={onMenuClick}
-          >
-            <svg width="18" height="18" viewBox="0 0 16 16" fill="#454B45">
-              <path d="M1.5 3H14.5V4.5H1.5ZM1.5 7.25H14.5V8.75H1.5ZM1.5 11.5H14.5V13H1.5Z" />
-            </svg>
-          </button>
-        )}
-        <BrandMark size={32} />
-        <div style={{
-          font: "700 15px 'Noto Sans TC', sans-serif", color: '#1E2420',
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-        }}>
-          利澤國小基金預算管理系統
-        </div>
-        {deadlineReminder && (
-          <div
-            title={`填報截止日：${yearMetaState.meta.deadline}`}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 5, flex: 'none',
-              font: "700 11px 'Noto Sans TC', sans-serif",
-              padding: '4px 9px', borderRadius: 6,
-              color: deadlineReminder.color, background: deadlineReminder.bg,
-            }}
-          >
-            <span>填報截止：{yearMetaState.meta.deadline}</span>
-            <span>· {deadlineReminder.text}</span>
+    <>
+      <header className="app-header">
+        <div className="app-header-inner">
+          <div className="app-header-left">
+            {onMenuClick && (
+              <button
+                type="button"
+                aria-label="開啟選單"
+                className="app-hamburger"
+                onClick={onMenuClick}
+              >
+                <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M1.5 3H14.5V4.5H1.5ZM1.5 7.25H14.5V8.75H1.5ZM1.5 11.5H14.5V13H1.5Z" />
+                </svg>
+              </button>
+            )}
+            <button
+              type="button"
+              className="app-brand-btn"
+              onClick={onBrandClick}
+              title="回到總覽儀表"
+            >
+              <BrandMark size={34} />
+              <span className="app-brand-title">利澤國小基金預算管理系統</span>
+            </button>
           </div>
-        )}
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', background: '#F5F3EE', borderRadius: 8, padding: 3 }}>
-          {displayYears.map((y) => {
-            const active = year === y;
-            return (
+
+          <div className="app-header-tools">
+            {deadlineReminder && (
               <div
-                key={y}
-                onClick={() => setYear(y)}
+                className="app-deadline-pill"
+                title={`填報截止日：${yearMetaState.meta.deadline}`}
                 style={{
-                  padding: '6px 12px', borderRadius: 6, cursor: 'pointer',
-                  font: "700 12.5px Inter, sans-serif",
-                  color: active ? '#fff' : '#6B726A',
-                  background: active ? '#1F5F52' : 'transparent',
+                  color: deadlineReminder.color,
+                  background: deadlineReminder.bg,
+                  border: `1px solid ${deadlineReminder.border}`,
                 }}
               >
-                {y}年度
+                <span className="app-deadline-dot" style={{ background: deadlineReminder.dot }} aria-hidden="true" />
+                <span>填報截止：{yearMetaState.meta.deadline}</span>
+                <span>· {deadlineReminder.text}</span>
               </div>
-            );
-          })}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {showPhoto ? (
-            <img
-              src={user.photoURL}
-              alt=""
-              referrerPolicy="no-referrer"
-              onError={() => setPhotoFailed(true)}
-              style={{ width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', flex: 'none' }}
-            />
-          ) : (
-            <div style={{
-              width: 30, height: 30, borderRadius: '50%', background: '#C9832F',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-              font: "700 12px Inter, sans-serif", color: '#fff', flex: 'none',
-            }}>{initial}</div>
-          )}
-          <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}>
-            <span style={{ font: "600 12.5px 'Noto Sans TC', sans-serif", color: '#1E2420' }}>
-              {profile?.name || user?.email}
-            </span>
-            <span
-              onClick={logout}
-              style={{ font: "400 11px 'Noto Sans TC', sans-serif", color: '#8A9089', cursor: 'pointer' }}
-              title="登出"
-            >
-              {profile?.role === 'admin' ? '管理者' : '填報人員'} · 登出
-            </span>
+            )}
+
+            <div className="app-year-segmented" role="group" aria-label="切換會計年度">
+              {displayYears.map((y) => {
+                const active = year === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`app-year-btn${active ? ' is-active' : ''}`}
+                    aria-pressed={active}
+                    onClick={() => setYear(y)}
+                  >
+                    {y}年度
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="app-header-right">
+            {showInstallBtn && (
+              <button
+                type="button"
+                className="app-pwa-btn"
+                onClick={handleInstallClick}
+                title="安裝至主畫面"
+              >
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M7.2 2H8.8V8.6L11 6.4L12.1 7.5L8 11.6L3.9 7.5L5 6.4L7.2 8.6ZM2.5 12.5H13.5V14H2.5Z" />
+                </svg>
+                <span className="app-pwa-btn-text">安裝 App</span>
+              </button>
+            )}
+
+            <div className="app-user-pill">
+              <div className="app-user-avatar">
+                {showPhoto ? (
+                  <img
+                    src={user.photoURL}
+                    alt=""
+                    referrerPolicy="no-referrer"
+                    onError={() => setPhotoFailed(true)}
+                  />
+                ) : (
+                  initial
+                )}
+              </div>
+              <div className="app-user-meta">
+                <span className="app-user-name">{profile?.name || user?.email}</span>
+                <span className="app-user-role">
+                  {profile?.isSuperAdmin ? '校級超管' : (profile?.role === 'admin' ? '管理者' : '填報人員')}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="app-logout-btn"
+                onClick={logout}
+                title="登出"
+              >
+                登出
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
+      </header>
+
+      <IosInstallGuideModal open={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
+    </>
   );
 }
